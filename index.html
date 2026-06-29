@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Video Reel — Ứng tuyển Thực Tập Sinh Thiết Kế Video AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0a0c;
+    --bg-soft: #111114;
+    --panel: #15161a;
+    --line: #26272d;
+    --ink: #f3f3f1;
+    --ink-dim: #9a9aa3;
+    --ink-faint: #5c5d66;
+    --cyan: #4ce0ff;
+    --magenta: #ff3d8a;
+    --gold: #d4a857;
+    --mono: 'JetBrains Mono', monospace;
+    --display: 'Space Grotesk', sans-serif;
+    --body: 'Manrope', sans-serif;
+    --cn: 'Noto Sans SC', sans-serif;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--body);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  /* ---- focus visibility ---- */
+  a:focus-visible, button:focus-visible{
+    outline:2px solid var(--cyan);
+    outline-offset:3px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important; }
+  }
+
+  /* ================= NOISE / GRAIN BG ================= */
+  .grain{
+    position:fixed; inset:0; pointer-events:none; z-index:1; opacity:0.035; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 32px; position:relative; z-index:2; }
+
+  /* ================= TOP BAR ================= */
+  .topbar{
+    position:fixed; top:0; left:0; right:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 32px;
+    background:linear-gradient(to bottom, rgba(10,10,12,0.92), rgba(10,10,12,0));
+    font-family:var(--mono); font-size:12px; letter-spacing:0.04em;
+    color:var(--ink-dim);
+  }
+  .topbar .rec{ display:flex; align-items:center; gap:8px; color:var(--ink); }
+  .dot{ width:7px; height:7px; border-radius:50%; background:var(--magenta); box-shadow:0 0 8px var(--magenta); animation:pulse 1.6s infinite; }
+  @keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:0.35;} }
+  .topbar nav{ display:flex; gap:28px; }
+  .topbar nav a{ color:var(--ink-dim); text-decoration:none; transition:color .2s; }
+  .topbar nav a:hover{ color:var(--cyan); }
+
+  /* ================= HERO ================= */
+  .hero{
+    min-height:100vh;
+    display:flex; flex-direction:column; justify-content:center;
+    position:relative;
+    padding-top:90px; padding-bottom:60px;
+  }
+
+  .hero-bg{
+    position:absolute; inset:0; z-index:0; overflow:hidden;
+  }
+  .hero-bg::before{
+    content:''; position:absolute; top:-20%; right:-10%; width:60%; height:70%;
+    background:radial-gradient(circle, rgba(76,224,255,0.10), transparent 70%);
+    filter:blur(40px);
+  }
+  .hero-bg::after{
+    content:''; position:absolute; bottom:-25%; left:-5%; width:55%; height:65%;
+    background:radial-gradient(circle, rgba(255,61,138,0.09), transparent 70%);
+    filter:blur(40px);
+  }
+
+  .eyebrow{
+    font-family:var(--mono); font-size:12.5px; letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--ink-dim); display:flex; align-items:center; gap:10px; margin-bottom:28px;
+  }
+  .eyebrow .cn{ font-family:var(--cn); color:var(--gold); font-size:14px; letter-spacing:0; }
+  .eyebrow .bar{ width:28px; height:1px; background:var(--ink-faint); }
+
+  .hero h1{
+    font-family:var(--display); font-weight:700;
+    font-size:clamp(40px, 7vw, 92px); line-height:0.98; letter-spacing:-0.02em;
+    max-width:960px;
+  }
+  .hero h1 .accent{
+    background:linear-gradient(100deg, var(--cyan) 10%, var(--magenta) 60%, var(--gold) 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+
+  .hero-sub{
+    margin-top:28px; max-width:600px; font-size:17px; line-height:1.65; color:var(--ink-dim);
+  }
+  .hero-sub strong{ color:var(--ink); font-weight:600; }
+
+  .hero-meta{
+    margin-top:48px; display:grid; grid-template-columns:repeat(3,1fr); gap:1px;
+    background:var(--line); border:1px solid var(--line); max-width:680px;
+  }
+  .hero-meta .cell{ background:var(--bg); padding:16px 18px; }
+  .hero-meta .label{ font-family:var(--mono); font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:6px; }
+  .hero-meta .val{ font-family:var(--display); font-size:15px; font-weight:600; color:var(--ink); }
+
+  .scroll-hint{
+    position:absolute; bottom:28px; left:32px;
+    font-family:var(--mono); font-size:11px; color:var(--ink-faint);
+    display:flex; align-items:center; gap:10px;
+  }
+  .scroll-hint .line{ width:1px; height:24px; background:linear-gradient(to bottom, var(--ink-faint), transparent); animation:drop 1.8s infinite; }
+  @keyframes drop{ 0%{transform:scaleY(0); transform-origin:top;} 50%{transform:scaleY(1); transform-origin:top;} 100%{transform:scaleY(0); transform-origin:bottom;} }
+
+  /* ================= SECTION HEADERS ================= */
+  .section{ padding:120px 0 40px; position:relative; }
+  .section-head{ margin-bottom:56px; max-width:760px; }
+  .section-tag{
+    font-family:var(--mono); font-size:12px; letter-spacing:0.1em; text-transform:uppercase;
+    color:var(--cyan); margin-bottom:14px; display:block;
+  }
+  .section-head h2{
+    font-family:var(--display); font-size:clamp(28px,4vw,44px); font-weight:600; letter-spacing:-0.01em;
+  }
+  .section-head p{ margin-top:14px; color:var(--ink-dim); font-size:15.5px; line-height:1.7; max-width:620px; }
+
+  /* ================= REEL GRID ================= */
+  .reel-grid{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:28px;
+  }
+
+  .shot-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden;
+    display:flex; flex-direction:column; position:relative;
+    transition:border-color .3s, transform .3s;
+  }
+  .shot-card:hover{ border-color:#3a3b44; transform:translateY(-4px); }
+
+  .shot-num{
+    position:absolute; top:14px; left:14px; z-index:5;
+    font-family:var(--mono); font-size:11px; color:var(--ink); background:rgba(10,10,12,0.65);
+    border:1px solid rgba(255,255,255,0.12); padding:4px 9px; border-radius:20px; letter-spacing:0.05em;
+    backdrop-filter:blur(6px);
+  }
+  .shot-engine-badge{
+    position:absolute; top:14px; right:14px; z-index:5;
+    font-family:var(--mono); font-size:10px; letter-spacing:0.04em; text-transform:uppercase;
+    background:rgba(10,10,12,0.65); border:1px solid rgba(255,255,255,0.12); padding:4px 9px; border-radius:20px;
+    backdrop-filter:blur(6px); color:var(--cyan);
+  }
+
+  .shot-media{
+    position:relative; width:100%; aspect-ratio:9/16; background:#000; overflow:hidden;
+  }
+  .shot-media video{ width:100%; height:100%; object-fit:cover; display:block; }
+
+  .play-btn{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(0,0,0,0.0); cursor:pointer; border:none; z-index:6;
+    transition:background .25s;
+  }
+  .play-btn .icon{
+    width:54px; height:54px; border-radius:50%; background:rgba(255,255,255,0.92);
+    display:flex; align-items:center; justify-content:center; transition:transform .25s, opacity .25s;
+    box-shadow:0 8px 24px rgba(0,0,0,0.4);
+  }
+  .play-btn .icon svg{ width:18px; height:18px; fill:#0a0a0c; margin-left:2px; }
+  .shot-card.playing .play-btn{ background:transparent; }
+  .shot-card.playing .play-btn .icon{ opacity:0; transform:scale(0.7); pointer-events:none; }
+  .play-btn:hover .icon{ transform:scale(1.07); }
+
+  .shot-body{ padding:18px 20px 22px; }
+  .shot-title{ font-family:var(--display); font-size:17px; font-weight:600; margin-bottom:3px; }
+  .shot-title-cn{ font-family:var(--cn); font-size:12.5px; color:var(--gold); margin-bottom:14px; }
+
+  .spec-list{ display:flex; flex-direction:column; gap:9px; margin-top:14px; }
+  .spec-row{ display:flex; gap:10px; font-size:12.5px; line-height:1.55; }
+  .spec-row .k{ font-family:var(--mono); color:var(--ink-faint); white-space:nowrap; min-width:64px; text-transform:uppercase; font-size:10.5px; letter-spacing:0.04em; padding-top:2px; }
+  .spec-row .v{ color:var(--ink-dim); }
+  .spec-row .v b{ color:var(--ink); font-weight:600; }
+  .spec-row .v .vi{ color:var(--ink-faint); font-size:11.5px; display:block; margin-top:2px; }
+
+  .tags{ display:flex; flex-wrap:wrap; gap:6px; margin-top:16px; }
+  .tag{ font-family:var(--mono); font-size:10px; letter-spacing:0.03em; text-transform:uppercase; padding:4px 9px; border:1px solid var(--line); border-radius:5px; color:var(--ink-dim); }
+
+  /* ================= SKILLS / STACK SECTION ================= */
+  .stack-table{ border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .stack-row{
+    display:grid; grid-template-columns:1.4fr 1fr 1.6fr; gap:24px; padding:20px 26px;
+    border-bottom:1px solid var(--line); align-items:center;
+  }
+  .stack-row:last-child{ border-bottom:none; }
+  .stack-row.head{ background:var(--bg-soft); font-family:var(--mono); font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-faint); padding:14px 26px; }
+  .stack-row .tool{ font-family:var(--display); font-weight:600; font-size:15.5px; display:flex; align-items:center; gap:10px; }
+  .stack-row .tool .swatch{ width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .stack-row .level{ font-family:var(--mono); font-size:12px; color:var(--ink-dim); }
+  .stack-row .use{ font-size:13.5px; color:var(--ink-dim); line-height:1.5; }
+
+  .meter{ display:flex; gap:4px; margin-top:6px; }
+  .meter span{ width:18px; height:4px; border-radius:2px; background:var(--line); }
+  .meter span.on{ background:var(--cyan); }
+
+  /* ================= LANGUAGE STRIP ================= */
+  .lang-strip{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:1px;
+    background:var(--line); border:1px solid var(--line); border-radius:14px; overflow:hidden;
+  }
+  .lang-cell{ background:var(--panel); padding:30px 26px; }
+  .lang-cell .big{ font-family:var(--cn); font-size:30px; color:var(--ink); margin-bottom:10px; }
+  .lang-cell .label{ font-family:var(--mono); font-size:11px; color:var(--ink-faint); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px; }
+  .lang-cell .desc{ font-size:13.5px; color:var(--ink-dim); line-height:1.55; }
+
+  /* ================= WHY-FIT ================= */
+  .fit-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1px; background:var(--line); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .fit-cell{ background:var(--panel); padding:26px 24px; }
+  .fit-cell .jd{ font-family:var(--mono); font-size:10.5px; color:var(--ink-faint); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:10px; }
+  .fit-cell h3{ font-family:var(--display); font-size:16.5px; font-weight:600; margin-bottom:10px; line-height:1.3; }
+  .fit-cell p{ font-size:13px; color:var(--ink-dim); line-height:1.6; }
+
+  /* ================= CONTACT / FOOTER ================= */
+  .contact{
+    margin-top:60px; padding:64px 0 50px; border-top:1px solid var(--line); text-align:left;
+  }
+  .contact h2{ font-family:var(--display); font-size:clamp(30px,5vw,52px); font-weight:700; max-width:680px; line-height:1.08; }
+  .contact h2 span{ color:var(--cyan); }
+  .contact-row{ display:flex; flex-wrap:wrap; gap:40px; margin-top:36px; }
+  .contact-item .label{ font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:0.07em; color:var(--ink-faint); margin-bottom:6px; }
+  .contact-item .val{ font-size:15px; color:var(--ink); }
+  .contact-item a{ color:var(--ink); text-decoration:none; border-bottom:1px solid var(--ink-faint); transition:border-color .2s, color .2s; }
+  .contact-item a:hover{ color:var(--cyan); border-color:var(--cyan); }
+
+  footer{ padding:30px 0 50px; font-family:var(--mono); font-size:11px; color:var(--ink-faint); display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+
+  /* responsive */
+  @media (max-width:760px){
+    .wrap{ padding:0 20px; }
+    .topbar{ padding:14px 20px; }
+    .topbar nav{ display:none; }
+    .hero-meta{ grid-template-columns:1fr 1fr; }
+    .stack-row{ grid-template-columns:1fr; gap:8px; }
+    .stack-row.head{ display:none; }
+    .lang-strip{ grid-template-columns:1fr; }
+    .section{ padding:80px 0 30px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+
+<div class="topbar">
+  <div class="rec"><span class="dot"></span> REEL.MASTER · 2026</div>
+  <nav>
+    <a href="#work">Tác phẩm</a>
+    <a href="#stack">Công cụ</a>
+    <a href="#lang">Ngôn ngữ</a>
+    <a href="#contact">Liên hệ</a>
+  </nav>
+</div>
+
+<main class="wrap">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="eyebrow">
+      <span>SHOWREEL — AI VIDEO DESIGN</span>
+      <span class="bar"></span>
+      <span class="cn">Internship Portfolio · 2026</span>
+    </div>
+    <h1>Dựng nội dung<br>bằng <span class="accent">câu lệnh AI.</span></h1>
+    <p class="hero-sub">
+      5 video thử nghiệm production-ready, build từ <strong>Google VEO, CapCut AI Avatar và Jimeng AI</strong> —
+      ứng tuyển vị trí <strong>Thực Tập Sinh Thiết Kế Video AI</strong> tại Quận 7, TP.HCM.
+      Quen workflow Text-to-Video, lồng phụ đề & TTS, dùng AI hỗ trợ chuyển ngữ prompt cho hệ sinh thái Douyin.
+    </p>
+
+    <div class="hero-meta">
+      <div class="cell">
+        <div class="label">Định dạng</div>
+        <div class="val">5 video · 9:16 · ≤8s</div>
+      </div>
+      <div class="cell">
+        <div class="label">Engine sử dụng</div>
+        <div class="val">VEO · CapCut AI · Jimeng</div>
+      </div>
+      <div class="cell">
+        <div class="label">Ngôn ngữ làm việc</div>
+        <div class="val">Tiếng Việt · Tiếng Anh (B1)</div>
+      </div>
+    </div>
+
+    <div class="scroll-hint"><span class="line"></span> CUỘN ĐỂ XEM REEL</div>
+  </section>
+
+  <!-- ============ WORK / REEL GRID ============ -->
+  <section class="section" id="work">
+    <div class="section-head">
+      <span class="section-tag">01 — Tác phẩm</span>
+      <h2>5 thử nghiệm, 5 bài toán kỹ thuật khác nhau</h2>
+      <p>Mỗi video được chọn để giải một vấn đề kỹ thuật cụ thể của AI sinh video — từ vật lý chất lỏng, ánh sáng phản chiếu, đến tương tác con người phức tạp như ăn uống và biểu cảm.</p>
+    </div>
+
+    <div class="reel-grid">
+
+      <!-- SHOT 01 -->
+      <article class="shot-card" data-video="1">
+        <div class="shot-num">SHOT · 01</div>
+        <div class="shot-engine-badge">VEO</div>
+        <div class="shot-media">
+          <video playsinline preload="metadata" poster="videos/v1-tea.jpg" loop>
+            <source src="videos/v1-tea.mp4" type="video/mp4">
+          </video>
+          <button class="play-btn" aria-label="Phát video Nghệ thuật trà đạo">
+            <span class="icon"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+          </button>
+        </div>
+        <div class="shot-body">
+          <div class="shot-title">Nghệ Thuật Trà Đạo Truyền Thống</div>
+          <div class="shot-title-cn">一盏清茶，便是一场修行</div>
+          <div class="spec-list">
+            <div class="spec-row"><span class="k">Engine</span><span class="v"><b>Google VEO</b></span></div>
+            <div class="spec-row"><span class="k">Workflow</span><span class="v">Text-to-Video + Auto Subtitles &amp; TTS</span></div>
+            <div class="spec-row"><span class="k">Focus</span><span class="v"><b>Fluid Dynamics &amp; Temporal Consistency</b><span class="vi">Tối ưu độ ổn định vật lý chất lỏng (dòng trà rơi) và tính nhất quán nhân vật theo thời gian.</span></span></div>
+          </div>
+          <div class="tags"><span class="tag">Fluid Sim</span><span class="tag">Cinematic Macro</span><span class="tag">CN Subtitle</span></div>
+        </div>
+      </article>
+
+      <!-- SHOT 02 -->
+      <article class="shot-card" data-video="2">
+        <div class="shot-num">SHOT · 02</div>
+        <div class="shot-engine-badge">VEO</div>
+        <div class="shot-media">
+          <video playsinline preload="metadata" poster="videos/v2-cyberpunk.jpg" loop>
+            <source src="videos/v2-cyberpunk.mp4" type="video/mp4">
+          </video>
+          <button class="play-btn" aria-label="Phát video Cyberpunk Speed">
+            <span class="icon"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+          </button>
+        </div>
+        <div class="shot-body">
+          <div class="shot-title">Commercial TVC: Cyberpunk Speed</div>
+          <div class="shot-title-cn">速度不是为了追赶未来，而是为了定义未来</div>
+          <div class="spec-list">
+            <div class="spec-row"><span class="k">Engine</span><span class="v"><b>Google VEO</b></span></div>
+            <div class="spec-row"><span class="k">Workflow</span><span class="v">Dynamic FPV Camera Tracking</span></div>
+            <div class="spec-row"><span class="k">Focus</span><span class="v"><b>Ray-tracing &amp; Surface Reflection</b><span class="vi">Xử lý ánh sáng phản chiếu trên bề mặt kim loại và mặt đường ướt vào đêm.</span></span></div>
+          </div>
+          <div class="tags"><span class="tag">FPV Tracking</span><span class="tag">Neon Lighting</span><span class="tag">TVC</span></div>
+        </div>
+      </article>
+
+      <!-- SHOT 03 -->
+      <article class="shot-card" data-video="3">
+        <div class="shot-num">SHOT · 03</div>
+        <div class="shot-engine-badge">VEO</div>
+        <div class="shot-media">
+          <video playsinline preload="metadata" poster="videos/v3-guilin.jpg" loop>
+            <source src="videos/v3-guilin.mp4" type="video/mp4">
+          </video>
+          <button class="play-btn" aria-label="Phát video Guilin Landscape">
+            <span class="icon"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+          </button>
+        </div>
+        <div class="shot-body">
+          <div class="shot-title">Guilin Landscape B-Roll</div>
+          <div class="shot-title-cn">大自然不需要阐述，它本身就是最宏伟的诗篇</div>
+          <div class="spec-list">
+            <div class="spec-row"><span class="k">Engine</span><span class="v"><b>Google VEO</b></span></div>
+            <div class="spec-row"><span class="k">Workflow</span><span class="v">Cinematic Drone Low-angle Shot</span></div>
+            <div class="spec-row"><span class="k">Focus</span><span class="v"><b>Water Transparency &amp; Depth of Field</b><span class="vi">Độ sâu trường ảnh xuyên thấu mặt nước và chuyển động hệ sinh thái động vật.</span></span></div>
+          </div>
+          <div class="tags"><span class="tag">Drone Shot</span><span class="tag">Water Render</span><span class="tag">B-Roll</span></div>
+        </div>
+      </article>
+
+      <!-- SHOT 04 -->
+      <article class="shot-card" data-video="4">
+        <div class="shot-num">SHOT · 04</div>
+        <div class="shot-engine-badge">CAPCUT AI</div>
+        <div class="shot-media">
+          <video playsinline preload="metadata" poster="videos/v4-douyin.jpg" loop>
+            <source src="videos/v4-douyin.mp4" type="video/mp4">
+          </video>
+          <button class="play-btn" aria-label="Phát video Douyin Avatar">
+            <span class="icon"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+          </button>
+        </div>
+        <div class="shot-body">
+          <div class="shot-title">Douyin Knowledge-Sharing Avatar</div>
+          <div class="shot-title-cn">在1分钟内搞定爆款内容</div>
+          <div class="spec-list">
+            <div class="spec-row"><span class="k">Engine</span><span class="v"><b>CapCut Native AI Avatar</b></span></div>
+            <div class="spec-row"><span class="k">Workflow</span><span class="v">LLM Script Translation → TTS → Lip-sync Mapping</span></div>
+            <div class="spec-row"><span class="k">Focus</span><span class="v"><b>Native Douyin Localization</b><span class="vi">Tạo hình mẫu chuyên gia bản địa, tạo cảm giác tin cậy cao cho thương mại điện tử.</span></span></div>
+          </div>
+          <div class="tags"><span class="tag">Lip-sync</span><span class="tag">TTS</span><span class="tag">E-commerce</span></div>
+        </div>
+      </article>
+
+      <!-- SHOT 05 -->
+      <article class="shot-card" data-video="5">
+        <div class="shot-num">SHOT · 05</div>
+        <div class="shot-engine-badge">JIMENG AI</div>
+        <div class="shot-media">
+          <video playsinline preload="metadata" poster="videos/v5-chongqing.jpg" loop>
+            <source src="videos/v5-chongqing.mp4" type="video/mp4">
+          </video>
+          <button class="play-btn" aria-label="Phát video Chongqing Night Street Food">
+            <span class="icon"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+          </button>
+        </div>
+        <div class="shot-body">
+          <div class="shot-title">Chongqing Night Street Food</div>
+          <div class="shot-title-cn">往往藏在深夜的一碗热面里</div>
+          <div class="spec-list">
+            <div class="spec-row"><span class="k">Engine</span><span class="v"><b>Jimeng AI (即梦 · ByteDance Native)</b></span></div>
+            <div class="spec-row"><span class="k">Workflow</span><span class="v">Prompt Translation to Chinese → Native Generation</span></div>
+            <div class="spec-row"><span class="k">Focus</span><span class="v"><b>Complex Human Interaction Handling</b><span class="vi">Khắc phục lỗi biến dạng vật lý ở chuyển động khó như ăn uống, biểu cảm gương mặt.</span></span></div>
+          </div>
+          <div class="tags"><span class="tag">Human Motion</span><span class="tag">Native CN Engine</span><span class="tag">Food Content</span></div>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ============ STACK ============ -->
+  <section class="section" id="stack">
+    <div class="section-head">
+      <span class="section-tag">02 — Bộ công cụ</span>
+      <h2>Công cụ đã thực hành qua 5 video trên</h2>
+      <p>Không chỉ tạo video — mà hiểu vì sao mỗi engine phù hợp với từng loại nội dung, và cách phối hợp chúng trong một workflow sản xuất hoàn chỉnh.</p>
+    </div>
+
+    <div class="stack-table">
+      <div class="stack-row head">
+        <span>Công cụ</span><span>Mức độ</span><span>Ứng dụng trong reel</span>
+      </div>
+      <div class="stack-row">
+        <span class="tool"><span class="swatch" style="background:var(--cyan)"></span>Google VEO</span>
+        <span class="level">Thực hành sâu<div class="meter"><span class="on"></span><span class="on"></span><span class="on"></span><span></span></div></span>
+        <span class="use">Text-to-video cho 3/5 sản phẩm — trà đạo, TVC tốc độ, B-roll thiên nhiên. Tập trung vào fluid dynamics, reflection và depth of field.</span>
+      </div>
+      <div class="stack-row">
+        <span class="tool"><span class="swatch" style="background:var(--magenta)"></span>CapCut AI Avatar</span>
+        <span class="level">Thực hành sâu<div class="meter"><span class="on"></span><span class="on"></span><span class="on"></span><span></span></div></span>
+        <span class="use">Dựng avatar bản địa hoá cho nội dung chia sẻ kiến thức trên Douyin, kèm dịch script bằng LLM và lip-sync mapping.</span>
+      </div>
+      <div class="stack-row">
+        <span class="tool"><span class="swatch" style="background:var(--gold)"></span>Jimeng AI (即梦)</span>
+        <span class="level">Đang phát triển<div class="meter"><span class="on"></span><span class="on"></span><span></span><span></span></div></span>
+        <span class="use">Engine bản địa ByteDance — dùng để xử lý tương tác con người phức tạp (ăn uống, biểu cảm) mà engine quốc tế còn yếu.</span>
+      </div>
+      <div class="stack-row">
+        <span class="tool"><span class="swatch" style="background:#7d8290"></span>CapCut Editor</span>
+        <span class="level">Thực hành<div class="meter"><span class="on"></span><span class="on"></span><span></span><span></span></div></span>
+        <span class="use">Hậu kỳ: cắt ghép cơ bản, đồng bộ phụ đề tự động, chỉnh nhịp dựng cho toàn bộ 5 video trong portfolio.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LANGUAGE ============ -->
+  <section class="section" id="lang">
+    <div class="section-head">
+      <span class="section-tag">03 — Ngôn ngữ &amp; quy trình AI</span>
+      <h2>Vận hành quy trình AI bằng tiếng Việt và tiếng Anh</h2>
+      <p>Nội dung tiếng Trung trong video (tiêu đề, phụ đề) là đầu ra do các engine bản địa như Jimeng AI tạo ra từ prompt được dịch bằng công cụ AI — không phải kỹ năng cá nhân. Phần vận hành, viết prompt và kiểm soát chất lượng được thực hiện bằng tiếng Việt và tiếng Anh.</p>
+    </div>
+
+    <div class="lang-strip">
+      <div class="lang-cell">
+        <div class="big">EN · B1</div>
+        <div class="label">Trình độ tiếng Anh</div>
+        <div class="desc">B1 — đủ để đọc tài liệu hướng dẫn công cụ AI quốc tế (VEO, CapCut) và viết prompt tiếng Anh cơ bản.</div>
+      </div>
+      <div class="lang-cell">
+        <div class="big">AI ⇄ 中文</div>
+        <div class="label">Chuyển ngữ bằng AI</div>
+        <div class="desc">Dùng công cụ dịch AI để chuyển prompt sang tiếng Trung trước khi đưa vào engine bản địa (Jimeng AI) — không tự dịch thủ công vì chưa biết tiếng Trung.</div>
+      </div>
+      <div class="lang-cell">
+        <div class="big">QC ✓</div>
+        <div class="label">Kiểm soát chất lượng đầu ra</div>
+        <div class="desc">Đối chiếu kết quả AI tạo ra với ý tưởng gốc bằng hình ảnh, nhịp dựng và ngữ cảnh — đảm bảo đúng tinh thần dù không đọc được chữ Trung.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ WHY FIT ============ -->
+  <section class="section">
+    <div class="section-head">
+      <span class="section-tag">04 — Phù hợp với vị trí</span>
+      <h2>Đối chiếu với yêu cầu công việc</h2>
+    </div>
+
+    <div class="fit-grid">
+      <div class="fit-cell">
+        <div class="jd">JD yêu cầu</div>
+        <h3>Tạo video AI người thật bằng Gemini 3 / VEO 3.1 / Sora 2</h3>
+        <p>Đã thực hành VEO cho 3 video với người thật và chuyển động phức tạp (rót trà, ngư dân, ăn mì) — quen workflow text-to-video từ A-Z.</p>
+      </div>
+      <div class="fit-cell">
+        <div class="jd">JD yêu cầu</div>
+        <h3>Dựng & sản xuất video quảng cáo cơ bản</h3>
+        <p>Video Cyberpunk Speed là một bài tập TVC hoàn chỉnh: dựng camera động, ánh sáng thương mại, nhịp dựng theo chuẩn quảng cáo ngắn.</p>
+      </div>
+      <div class="fit-cell">
+        <div class="jd">JD yêu cầu</div>
+        <h3>Chỉnh sửa, cắt ghép cơ bản trên CapCut</h3>
+        <p>Toàn bộ 5 video được hậu kỳ và xuất bản trên CapCut, bao gồm cả workflow AI Avatar dựng riêng cho nội dung Douyin.</p>
+      </div>
+      <div class="fit-cell">
+        <div class="jd">JD yêu cầu</div>
+        <h3>Ưu tiên biết tiếng Trung — chưa đáp ứng, có hướng bù</h3>
+        <p>Chưa biết tiếng Trung, nhưng có tiếng Anh B1 và đã chủ động dùng AI để tạo nội dung trên engine bản địa Trung Quốc (Jimeng AI) mà không cần biết ngôn ngữ này. Sẵn sàng học thêm tiếng Trung nếu công ty đào tạo.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CONTACT ============ -->
+  <section class="contact" id="contact">
+    <h2>Sẵn sàng nhận việc<br>và <span>học từ đội ngũ.</span></h2>
+    <div class="contact-row">
+      <div class="contact-item">
+        <div class="label">Vị trí ứng tuyển</div>
+        <div class="val">Thực Tập Sinh Thiết Kế Video AI</div>
+      </div>
+      <div class="contact-item">
+        <div class="label">Khu vực</div>
+        <div class="val">Quận 7, TP.HCM</div>
+      </div>
+      <div class="contact-item">
+        <div class="label">Nguồn tin tuyển dụng</div>
+        <div class="val"><a href="https://www.topcv.vn/" target="_blank" rel="noopener">TopCV.vn</a></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>REEL.MASTER — AI VIDEO PORTFOLIO</span>
+    <span>VEO · CAPCUT AI · JIMENG AI (即梦)</span>
+  </footer>
+
+</main>
+
+<script>
+  document.querySelectorAll('.shot-card').forEach(card => {
+    const video = card.querySelector('video');
+    const btn = card.querySelector('.play-btn');
+
+    btn.addEventListener('click', () => {
+      // pause all other videos
+      document.querySelectorAll('.shot-card video').forEach(v => {
+        if (v !== video) { v.pause(); v.closest('.shot-card').classList.remove('playing'); }
+      });
+      if (video.paused) {
+        video.play();
+        card.classList.add('playing');
+      } else {
+        video.pause();
+        card.classList.remove('playing');
+      }
+    });
+
+    video.addEventListener('click', () => btn.click());
+  });
+</script>
+
+</body>
+</html>
